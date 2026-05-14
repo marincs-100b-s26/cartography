@@ -1,0 +1,402 @@
+---
+title: "Cartographic Principles: Vessel Traffic and Whale Sightings"
+editor: visual
+---
+
+## Background
+
+Large whales in the Santa Barbara Channel face persistent risk from vessel strikes - collisions with ships that are frequently fatal. The [WhaleSafe program](https://whalesafe.com/) addresses this by providing real-time whale presence information to mariners and tracking voluntary vessel speed reductions in known whale habitat. The Channel is a critical feeding and migratory corridor for blue (*Balaenoptera musculus*) and humpback (*Megaptera novaeangliae*) whales, and it is also one of the busiest shipping lanes on the U.S. West Coast: cargo ships transiting to the Ports of Los Angeles and Long Beach often pass directly through prime whale habitat.
+
+In this lab you will map rasterized[^1] AIS cargo ship traffic intensity and whale occurrence records (in vector form) from the Santa Barbara Channel for July 2024. Along the way you will practice five core cartographic principles, building toward a single high-quality map that communicates the spatial overlap between whale presence and vessel traffic.
+
+[^1]: I.e. vector data (track lines) that have been aggregated into raster grid cells.
+
+------------------------------------------------------------------------
+
+## Data
+
+All data files are in the `data/` folder.
+
+### Rasterized AIS data
+
+Before loading the data, take a few minutes to explore where it comes from.
+
+Visit the **Global Maritime Traffic Density Service** data page: <https://globalmaritimetraffic.org/gmtds-data.html>
+
+::: callout-note
+**Q1**
+
+a.  What quantity is represented in each raster cell?
+b.  What projections does GMTDS offer for download?
+c.  What are some potential issues that can result from those projections?
+:::
+
+### Whale occurrence data
+
+Visit the **GBIF Data Use page**: <https://www.gbif.org/resource/search?contentType=dataUse>
+
+::: callout-note
+**Q2**
+
+Find one example of GBIF data being used in a marine research context. Briefly describe the study and how the occurrence records were used.
+:::
+
+### Load the data
+
+Load the packages `tidyverse`, `terra`, and `tidyterra`. We're also going to load the `geodata` package, which has data for land masses.
+
+```{r}
+#| label: packages
+
+
+library(geodata)
+```
+
+Read the rasterized AIS cargo ship traffic data and the whale occurrence data.
+
+```{r}
+#| label: load-data
+
+ais_rast <- NULL
+
+whales <- NULL
+
+# World polygons used for land context throughout
+world <- world(resolution = 1, level = 0, path = tempdir())
+land  <- crop(world, ext(ais_rast) + 0.5)
+
+```
+
+Add code to the chunk below to explore both datasets, then answer the questions.
+
+```{r}
+#| label: explore-data
+
+
+```
+
+::: callout-note
+**Q3**
+
+a.  What are the dimensions (number of rows and columns) and spatial resolution of the AIS raster?
+b.  How many whale occurrence records are in the vector dataset?
+c.  How many sightings are there per species? (Hint: use the `count()` function.)
+:::
+
+------------------------------------------------------------------------
+
+## The Five Principles of Cartography
+
+Before working through the exercises, read the following short article:
+
+> Esri (2024). *Design principles for cartography.* <https://www.esri.com/arcgis-blog/products/arcgis-pro/mapping/design-principles-for-cartography>
+
+Each section below introduces one principle, then asks you to apply it by incrementally improving a map. By the end of Part 5 you will have all the pieces needed for the synthesis map in Part 6.
+
+------------------------------------------------------------------------
+
+## Part 1 - Legibility
+
+**Legibility** means every element on the map - lines, symbols, labels, and text - can be read clearly at the intended display size. A map fails legibility when important features are invisible at normal viewing distance, when text is too small to parse quickly, or when the text doesn't provide the reader with useful information.
+
+### 1.1 A map with legibility problems
+
+Run the chunk below without modifying it.
+
+```{r}
+#| label: fig-legibility-bad
+#| fig-cap: "Figure 1a. Legibility problems."
+
+ggplot() +
+  geom_spatraster(data = ais_rast) +
+  geom_spatvector(data = whales) +
+  labs(title = "m")
+
+```
+
+::: callout-note
+**Q4**
+
+Identify at least **three legibility problems** in Figure 1a. For each, name the specific element and describe what makes it difficult to read.
+:::
+
+### 1.2 Improving legibility
+
+In the chunk below, write code that addresses the legibility problems you identified in Question 1a. Start from the same two layers as Figure 1a and modify the arguments - or add new ones - to fix each issue.
+
+```{r}
+#| label: fig-legibility-good
+#| fig-cap: "Figure 1b. Improved legibility."
+
+
+```
+
+::: callout-note
+**Q5**
+
+Describe each change you made between Figure 1a and Figure 1b, and explain the cartographic reason for it.
+:::
+
+------------------------------------------------------------------------
+
+## Part 2 - Visual Contrast
+
+**Visual contrast** is the perceptual difference between map elements. Without sufficient contrast, important features blend into the background or into each other, forcing the reader to work hard to extract information. Contrast is produced by varying color hue, lightness (value), saturation, size, and shape.
+
+### 2.1 A map with low contrast
+
+```{r}
+#| label: fig-contrast-bad
+#| fig-cap: "Figure 2a. Low visual contrast."
+
+ggplot() +
+  geom_spatraster(data = ais_rast) +
+  geom_spatvector(data = land,
+                  fill = "gray80", color = "gray60", linewidth = 0.2) +
+  geom_spatvector(data = whales, size = 1.5, color = "gray70") +
+  labs(title = "Cargo Ship Traffic and Whale Sightings - Santa Barbara Channel",
+       subtitle = "July 2024", fill = "Transit hours") +
+  theme_minimal(base_size = 11) +
+  theme(plot.title = element_text(face = "bold", size = 12))
+```
+
+::: callout-note
+**Q6**
+
+Name at least **two pairs of elements** that fail to contrast in Figure 2a. For each pair, describe the perceptual consequence: what does the reader fail to see or misinterpret?
+:::
+
+### 2.2 Building contrast
+
+In the chunk below, fix the contrast problems you identified in Q6. Start from the same layer stack as Figure 2a and adjust the colors to improve contrast between all three elements.
+
+::: callout-tip
+`scale_fill_gradient()` controls the fill color ramp for a raster rendered with `geom_spatraster()`. The `low` argument sets the color for the minimum value and `high` sets the color for the maximum.
+:::
+
+```{r}
+#| label: fig-contrast-good
+#| fig-cap: "Figure 2b. Improved visual contrast."
+
+
+```
+
+::: callout-note
+**Q7**
+
+Describe the changes you made between Figure 2a and Figure 2b. For each change, explain which visual property you adjusted and why it improves contrast.
+:::
+
+------------------------------------------------------------------------
+
+## Part 3 - Figure-Ground
+
+**Figure-ground** is the perceptual relationship between the subject of the map - the *figure* - and everything else - the *ground*. The figure should visually advance toward the viewer; the ground should recede. This distinction is easy to accidentally reverse: a highly saturated ground will visually compete with the data layers for attention, making the map confusing even when the data are correctly symbolized.
+
+### 3.1 A map with ambiguous figure-ground
+
+```{r}
+#| label: fig-fg-bad
+#| fig-cap: "Figure 3a. Ambiguous figure-ground."
+
+ggplot() +
+  geom_spatvector(data = land,
+                  fill = "#2ecc71", color = "#27ae60", linewidth = 0.8) +
+  geom_spatraster(data = ais_rast, alpha = 0.5) +
+  scale_fill_gradient(low = "#cce5f5", high = "#08306b", na.value = NA,
+                      name = "Transit hours") +
+  geom_spatvector(data = whales,
+                  aes(color = species), size = 2) +
+  scale_color_manual(
+    values = c("Balaenoptera musculus" = "#FF4500",
+               "Megaptera novaeangliae" = "#FFD700"),
+    name = "Species"
+  ) +
+  labs(title = "Cargo Ship Traffic and Whale Sightings - Santa Barbara Channel",
+       subtitle = "July 2024") +
+  theme_minimal(base_size = 11) +
+  theme(plot.title = element_text(face = "bold", size = 12))
+```
+
+::: callout-note
+**Q8**
+
+In Figure 3a, what is accidentally acting as *figure* and what should be figure?
+:::
+
+### 3.2 Establishing figure-ground
+
+In the chunk below, fix the figure-ground problem you identified in Q8. Start from the same layer stack as Figure 3a and adjust the symbolization so the data layers advance and the land recedes.
+
+```{r}
+#| label: fig-fg-good
+#| fig-cap: "Figure 3b. Clear figure-ground."
+#| fig-width: 9
+#| fig-height: 6
+
+
+```
+
+::: callout-note
+**Q9**
+
+Describe the changes you made between Figure 3a and Figure 3b. For each change, explain which visual property you adjusted and why it strengthens the figure-ground relationship.
+:::
+
+------------------------------------------------------------------------
+
+## Part 4 - Hierarchical Organization
+
+**Hierarchical organization** means the map encodes a visual pecking order: the most important information draws the eye first, secondary information is visible but subordinate, and background context recedes. Without hierarchy, all elements compete equally and the reader must figure out what to look at - cognitive work that should be done by the cartographer, not the audience.
+
+This map contains three groups of elements: whale sightings, AIS traffic intensity, and land/ocean.
+
+::: callout-note
+**Q10**
+
+Before working through the examples below, rank these three groups into a visual hierarchy. For each tier (primary, secondary, background), identify which element belongs there and justify your placement in one sentence.
+
+1.  *Primary*
+2.  *Secondary*
+3.  *Background*
+:::
+
+### 4.1 A map without hierarchy
+
+```{r}
+#| label: fig-hierarchy-bad
+#| fig-cap: "Figure 4a. No visual hierarchy - all layers compete equally."
+
+ggplot() +
+  geom_spatvector(data = land,
+                  fill = "#d4c5a9", color = "#8a7355", linewidth = 0.4) +
+  geom_spatvector(data = whales,
+                  color = "#08306b", size = 1, alpha = 0.5) +
+  geom_spatraster(data = ais_rast) +
+  scale_fill_gradient(low = "#cce5f5", high = "#08306b", na.value = NA,
+                      name = "Transit hours") +
+  labs(title = "Cargo Ship Traffic and Whale Sightings - Santa Barbara Channel",
+       subtitle = "July 2024") +
+  theme_minimal(base_size = 11) +
+  theme(plot.title = element_text(face = "bold", size = 12))
+```
+
+::: callout-note
+**Q11**
+
+Describe how, in Figure 4a, the whale points and high-traffic raster cells compete for visual attention. How does this violate hierarchical organization?
+:::
+
+### 4.2 Encoding hierarchy
+
+We implement hierarchy through **three visual variables**:
+
+-   **Size:** Whale points are larger than default, commanding attention
+-   **Color:** Highly-saturated, warm point colors advance against the cool raster
+-   **Draw order:** Whale points are plotted last so they sit on top of the raster
+
+In the chunk below, implement the hierarchy described above. Start from the layer stack in Figure 4a and apply the three visual variables to make whale sightings read as primary.
+
+```{r}
+#| label: fig-hierarchy-good
+#| fig-cap: "Figure 4b. Clear visual hierarchy."
+#| fig-width: 9
+#| fig-height: 6
+
+
+```
+
+------------------------------------------------------------------------
+
+## Part 5 - Balance
+
+**Balance** is the even distribution of visual weight across the map frame. A map feels balanced when no single region of the canvas is dramatically heavier or emptier than the others. Visual weight comes from size, color darkness, and the density of detail - the title block and legend both contribute weight and must be arranged intentionally.
+
+### 5.1 A map with poor balance
+
+```{r}
+#| label: fig-balance-bad
+#| fig-cap: "Figure 5a. Poor compositional balance."
+#| fig-width: 8
+#| fig-height: 5
+
+ggplot() +
+  geom_spatvector(data = land,
+                  fill = "#d4c5a9", color = "#8a7355", linewidth = 0.4) +
+  geom_spatraster(data = ais_rast) +
+  scale_fill_gradient(na.value = NA,
+                      name = "Transit hours") +
+  geom_spatvector(data = whales, aes(color = species),
+                  size = 3, alpha = 1.0) +
+  labs(title = "A Complete Map of All Available Cargo Ship Traffic Density Data 
+Combined with Blue Whale and Humpback Whale 
+Occurrence Records for the Santa Barbara Channel Region 
+of Southern California for the Month of July in the Year 2024") +
+  theme_minimal(base_size = 10) +
+  theme(
+    plot.title = element_text(size = 14),
+    legend.position = "left"
+  )
+```
+
+::: callout-note
+**Q12**
+
+Identify **at least two balance problems** in Figure 5a. For each, describe the visual weight issue and where on the canvas it occurs.
+:::
+
+### 5.2 A balanced map
+
+In the chunk below, fix the balance problems you identified in Q12. Start from the same layer stack as Figure 5a and adjust elements to distribute visual weight more evenly.
+
+```{r}
+#| label: fig-balance-good
+#| fig-cap: "Figure 5b. Balanced layout."
+#| fig-width: 9
+#| fig-height: 6
+
+
+```
+
+::: callout-note
+**Q13**
+
+Explain how you adjusted elements in Figure 5b to balance the visual weight of your map. Specify where on the map you adjusted/shifted visual weight..
+:::
+
+------------------------------------------------------------------------
+
+## Part 6 - Synthesis Map
+
+You now have all the pieces. Assemble them into a single publication-quality map that satisfies all five principles simultaneously.
+
+**Your synthesis map must satisfy all of the following:**
+
+-   [ ] Legible title and legend labels
+-   [ ] Clear visual contrast between land, ocean/raster, and whale points
+-   [ ] Unambiguous figure-ground (data layers as figure, land as ground)
+-   [ ] At least two tiers of visual hierarchy visible in the final map
+-   [ ] Balanced placement of map elements
+
+```{r}
+#| label: fig-synthesis
+#| fig-cap: "Figure 6. Synthesis map."
+#| fig-width: 10
+#| fig-height: 7
+
+
+```
+
+------------------------------------------------------------------------
+
+## Reflection
+
+::: callout-note
+Cartography is the art and science of communicating spatial patterns. But a map is only ever as good as the data it's made from. In this lab, whale sightings come from GBIF occurrence records, which are often collected opportunistically by researchers and citizen scientists. The rasterized AIS data were derived from cargo ship traffic only.
+
+Now, imagine you prepared the map in Part 6 for a report that's being presented at a meeting between NOAA, the Port Authority of Los Angeles, and the Pacific Merchant Shipping Association.
+
+**What are some misconceptions your audience could draw from your map, due to limitations of the data?**
+
+**Your supervisor asks you to write a caption (4 sentences or shorter) to explain the data limitations in, and potential misconceptions resulting from, your map. What would you write?**
+:::
